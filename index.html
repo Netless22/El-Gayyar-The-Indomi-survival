@@ -143,7 +143,7 @@ const WEAPONS={
   rain:  {name:'Eggplant Rain',     desc:'Eggplants fall from the sky and explode on impact.',evo:'Meteor Storm'},
   vortex:{name:'Vortex Eggplant',   desc:'A thrown eggplant opens a black hole that drags enemies in.',evo:'Event Horizon'},
   boom:  {name:'Eggplant Boomerang',desc:'Hurls a giant eggplant that flies out, curves back and bashes everything twice.',evo:'Eggplant Hurricane'},
-  mirage:{name:'Mirage',            desc:'Illusions of you appear and fight with every weapon you own. They cannot be hurt.',evo:'Mirage Legion'},
+  mirage:{name:'Mirage',            desc:'Every 10s your illusions appear for a short time (longer each level) and fight with every weapon you own. They cannot be hurt.',evo:'Mirage Legion'},
   frost: {name:'Frozen Eggplant',   desc:'Lobs an icy eggplant that freezes every enemy in an area solid.',evo:'Absolute Zero'},
   shield:{name:'Shield Bubble',     desc:'Absorbs hits and shocks attackers. Each level it shrinks but gets far tankier.',evo:'Eggplant Fortress'}
 };
@@ -163,7 +163,7 @@ const STAT={
   rain:lv=>({cd:[3.4,3.1,2.8,2.5,2.2,1.6][ix5(lv)],n:[4,5,7,9,11,16][ix5(lv)],rad:[42,44,48,52,56,64][ix5(lv)],dmg:[34,40,48,58,70,100][ix5(lv)]}),
   vortex:lv=>({cd:[7,6.4,5.8,5.2,4.6,3.6][ix5(lv)],rad:[100,110,125,140,155,185][ix5(lv)],dur:[2.4,2.7,3,3.3,3.6,4.2][ix5(lv)],dmg:[6,8,10,13,17,24][ix5(lv)],pull:[110,130,150,170,190,230][ix5(lv)],count:lv>=5?2:1}),
   boom:lv=>({cd:[2.6,2.3,2.0,1.7,1.4,1.0][ix5(lv)],n:[1,1,2,2,3,4][ix5(lv)],dmg:[24,30,38,46,56,85][ix5(lv)],size:[13,14,15,16,17,24][ix5(lv)],range:[260,290,320,350,380,450][ix5(lv)]}),
-  mirage:lv=>({n:[1,2,3,4,4,4][ix5(lv)],dmg:[.5,.5,.5,.5,.5,.75][ix5(lv)],rate:[1,1,1,1,1,1.15][ix5(lv)],dmgp:[50,50,50,50,50,75][ix5(lv)],ratep:[100,100,100,100,100,115][ix5(lv)]}),
+  mirage:lv=>({n:[1,2,3,4,4,4][ix5(lv)],dmg:[.2,.2,.2,.2,.2,.4][ix5(lv)],rate:[1,1,1,1,1,1.15][ix5(lv)],dmgp:[20,20,20,20,20,40][ix5(lv)],ratep:[100,100,100,100,100,115][ix5(lv)],act:[1.5,3,5,7,7,999][ix5(lv)]}),
   frost:lv=>({cd:[4.4,4,3.6,3.2,2.8,2.2][ix5(lv)],rad:[85,95,106,118,130,165][ix5(lv)],dur:[1.5,1.8,2.1,2.4,2.7,3.5][ix5(lv)],dmg:[12,15,19,24,30,48][ix5(lv)],n:[1,1,1,2,2,3][ix5(lv)]}),
   shield:lv=>({R:[88,80,72,64,56,48][ix5(lv)],hp:[45,75,115,165,225,320][ix5(lv)],rech:[5,4.5,4,3.5,3,2.2][ix5(lv)],thorns:[10,14,19,25,32,45][ix5(lv)]})
 };
@@ -175,12 +175,13 @@ const DISP={
   rain:[['Eggplants','n'],['Damage','dmg'],['Blast','rad'],['Cooldown','cd','s']],
   vortex:[['Radius','rad'],['Pull','pull'],['Damage','dmg'],['Cooldown','cd','s']],
   boom:[['Damage','dmg'],['Boomerangs','n'],['Range','range'],['Cooldown','cd','s']],
-  mirage:[['Mirages','n'],['Mirage dmg %','dmgp'],['Fire rate %','ratep']],
+  mirage:[['Active per 10s','act','act'],['Mirages','n'],['Mirage dmg %','dmgp'],['Fire rate %','ratep']],
   frost:[['Radius','rad'],['Freeze','dur','s'],['Damage','dmg'],['Cooldown','cd','s']],
   shield:[['Shield HP','hp'],['Bubble size','R'],['Thorns','thorns'],['Recharge','rech','s']]
 };
 const ix5=lv=>lv>=5?5:lv-1; /* level 5 is the evolved form */
 function fv(v,u){
+  if(u==='act')return v>=99?'always':v+'s';
   if(u==='deg')return Math.round(v*180/Math.PI)+'°';
   if(u==='s'||u==='/s')return (Math.round(v*100)/100)+u;
   return String(Math.round(v*10)/10);
@@ -209,8 +210,8 @@ let P,G;
 let picks=[];
 const DIFF=[
   {name:'Easy',  tag:'Defeat 2 bosses', bosses:2,goal:0,hp:.7,spd:.9,dmg:.65, spawn:.75,fire:.7},
-  {name:'Medium',tag:'Defeat 3 bosses', bosses:3,goal:0,hp:1.05,spd:1,dmg:.85,  spawn:.95,fire:.85},
-  {name:'Hard',  tag:'Defeat 3 bosses', bosses:3,goal:0,hp:1.4, spd:1.07,dmg:1.1,spawn:1.2, fire:1.05}
+  {name:'Medium',tag:'Defeat 3 bosses', bosses:3,goal:0,hp:1.2,spd:1.2,dmg:1.2,spawn:1.2,fire:1.2},
+  {name:'Hard',  tag:'Defeat 3 bosses', bosses:3,goal:0,hp:1.5,spd:1.3,dmg:1.5,spawn:1.5,fire:1.5}
 ];
 let selDiff=0,cleared=0;
 try{cleared=Math.max(0,Math.min(3,parseInt(localStorage.getItem('gayyar-cleared'),10)||0))}catch(_){}
@@ -237,7 +238,7 @@ function reset(){
      iframes:0,aim:0,moving:false,kick:0,shootT:0,level:1,xp:0,xpNext:6,hurt:0,w:{}};
   G={t:0,kills:0,enemies:[],bullets:[],gems:[],burgers:[],parts:[],nums:[],rings:[],swings:[],orbs:[],
      zones:[],booms:[],ice:[],fshots:[],mirages:[],holes:[],vshots:[],drops:[],indomi:[],
-     spawnCD:.4,nextBoss:180,bossKills:0,lastMag:-99,magnets:[],won:false,diff:selDiff,shake:0,banner:null,pending:0,eid:1,boss:null,flash:0,target:null,shFlash:0,evolved:0};
+     spawnCD:.4,nextBoss:180,bossKills:0,wave:0,lastMag:-99,magnets:[],won:false,diff:selDiff,shake:0,banner:null,pending:0,eid:1,boss:null,flash:0,target:null,shFlash:0,evolved:0};
 }
 function giveWeapon(id){P.w[id]={lv:1,cd:.35,hp:null,t:0,ang:0}}
 
@@ -340,7 +341,7 @@ function killEnemy(e){
   for(let i=0;i<8;i++){const a=Math.random()*TAU,s=60+Math.random()*140;
     G.parts.push({x:e.x,y:e.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.45,max:.45,col:def.shirt,s:4})}
   if(e.type==='boss'){
-    G.boss=null;G.shake=18;G.bossKills++;G.nextBoss=G.t+180;
+    G.boss=null;G.shake=18;G.bossKills++;G.nextBoss=G.t+180;G.spawnCD=.6;G.wave=16+Math.floor(G.t/40);
     for(let i=0;i<3;i++)dropBurger(e.x+(Math.random()-.5)*110,e.y+(Math.random()-.5)*110);
     for(let i=0;i<10;i++)G.gems.push({x:e.x+(Math.random()-.5)*90,y:e.y+(Math.random()-.5)*90,v:8,pull:false,dead:false});
     G.banner={t:2.6,max:2.6,a:'BOSS DOWN',b:G.bossKills+' / '+DIFF[G.diff].bosses+' defeated'};
@@ -515,11 +516,18 @@ const WEP={
   },
   mirage(w,dt){
     const st=STAT.mirage(w.lv),ms=G.mirages;
-    while(ms.length<st.n)ms.push({x:P.x,y:P.y,w:{},aim:P.aim,moving:false});
+    let age=99,rem=99;
+    if(st.act<99){
+      w.cyc=((w.cyc||0)+dt)%10;
+      if(w.cyc>=st.act){ms.length=0;return}
+      age=w.cyc;rem=st.act-w.cyc;
+    }
+    if(!ms.length){G.rings.push({x:P.x,y:P.y,r:0,max:130,t:.4,life:.4});for(let i=0;i<10;i++){const a=Math.random()*TAU;G.parts.push({x:P.x,y:P.y,vx:Math.cos(a)*120,vy:Math.sin(a)*120,life:.4,max:.4,col:'#7ee8ff',s:4})}}
+    while(ms.length<st.n)ms.push({x:P.x,y:P.y,w:{},aim:P.aim,moving:false,al:1});
     while(ms.length>st.n)ms.pop();
     const o={x:P.x,y:P.y,d:P.dmgMul,r:P.rateMul,a:P.aim,m:P.moving,k:P.kick,sh:P.shootT,t:G.target,n:G.near};
     for(let i=0;i<ms.length;i++){
-      const m=ms[i],ang=G.t*.8+i*TAU/ms.length;
+      const m=ms[i],ang=G.t*.8+i*TAU/ms.length;m.al=Math.max(0,Math.min(1,age/.25,rem/.3));
       const tx=o.x+Math.cos(ang)*86,ty=o.y+Math.sin(ang)*60;
       const dx=tx-m.x,dy=ty-m.y;m.x+=dx*Math.min(1,dt*5);m.y+=dy*Math.min(1,dt*5);
       m.moving=Math.hypot(dx,dy)>5;
@@ -604,6 +612,8 @@ function update(dt){
   G.shake=Math.max(0,G.shake-34*dt);G.flash=Math.max(0,G.flash-dt);G.shFlash=Math.max(0,G.shFlash-dt);
 
   /* spawns */
+  if(G.boss)G.spawnCD=Math.max(G.spawnCD,.5);
+  if(G.wave>0&&!G.boss){const k=Math.min(G.wave,3);for(let i=0;i<k;i++)spawn(pickType());G.wave-=k}
   G.spawnCD-=dt;
   if(G.spawnCD<=0&&G.enemies.length<320&&!G.boss&&G.t<G.nextBoss){
     G.spawnCD=Math.max(.1,(.85-G.t*.0035)/DIFF[G.diff].spawn);
@@ -992,8 +1002,9 @@ function drawMirage(m){
   const o={x:P.x,y:P.y,a:P.aim,m:P.moving,i:P.iframes,h:P.hurt,k:P.kick,s:P.shootT};
   P.x=m.x;P.y=m.y;P.aim=m.aim;P.moving=m.moving;P.iframes=0;P.hurt=0;P.kick=0;P.shootT=0;
   GHOST=true;
-  ctx.fillStyle='rgba(120,230,255,.28)';ctx.beginPath();ctx.ellipse(m.x,m.y+24,30,10,0,0,TAU);ctx.fill();
-  ctx.save();ctx.globalAlpha=.5+.1*Math.sin(G.t*6);drawHero();ctx.restore();
+  const al=m.al===undefined?1:m.al;
+  ctx.save();ctx.globalAlpha=al;ctx.fillStyle='rgba(120,230,255,.28)';ctx.beginPath();ctx.ellipse(m.x,m.y+24,30,10,0,0,TAU);ctx.fill();ctx.restore();
+  ctx.save();ctx.globalAlpha=(.5+.1*Math.sin(G.t*6))*al;drawHero();ctx.restore();
   GHOST=false;
   P.x=o.x;P.y=o.y;P.aim=o.a;P.moving=o.m;P.iframes=o.i;P.hurt=o.h;P.kick=o.k;P.shootT=o.s;
 }
@@ -1627,7 +1638,7 @@ function startWith(id){
 function openLevelUp(){
   state='levelup';G.pending--;
   const pool=[];
-  for(const id in P.w){const lv=P.w[id].lv;if(lv<5)pool.push({kind:'up',id,w:lv===4?6:3})}
+  for(const id in P.w){const lv=P.w[id].lv;if(lv<5&&!(lv===4&&G.evolved>=4))pool.push({kind:'up',id,w:lv===4?6:3})}
   if(Object.keys(P.w).length<6)for(const id in WEAPONS)if(!P.w[id])pool.push({kind:'new',id,w:2.2});
   for(const p of PASSIVES)pool.push({kind:'pas',p,w:1.3});
   picks=[];
@@ -1643,7 +1654,7 @@ function openLevelUp(){
     if(c.kind==='new'){tag='New weapon';title=WEAPONS[c.id].name;desc=WEAPONS[c.id].desc;ico=icon(c.id)}
     else if(c.kind==='up'){
       const lv=P.w[c.id].lv;ico=icon(c.id);
-      if(lv===4){tag='Evolve';title=wname(c.id,5);cls+=' evo'}
+      if(lv===4){tag='Evolve '+(G.evolved+1)+'/4';title=wname(c.id,5);cls+=' evo'}
       else{tag='Level '+lv+' → '+(lv+1);title=wname(c.id,lv+1)}
       desc=diffText(c.id,lv);
     }else{tag='Passive';title=c.p.name;desc=c.p.desc}
